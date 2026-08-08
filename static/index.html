@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart MCQ Solver</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#e0e0e0;min-height:100vh;padding:2rem 1rem}
+    .container{max-width:780px;margin:0 auto}
+    header{text-align:center;margin-bottom:2rem}
+    header h1{font-size:2rem;font-weight:700;color:#fff}
+    header p{color:#888;font-size:.9rem;margin-top:.4rem}
+    .badge{display:inline-block;background:#1e3a5f;color:#4f8ef7;font-size:.75rem;font-weight:600;padding:.25rem .7rem;border-radius:20px;margin-top:.5rem}
+    .card{background:#1a1d27;border:1px solid #2a2d3a;border-radius:12px;padding:1.5rem;margin-bottom:1.2rem}
+    label{display:block;font-size:.85rem;color:#aaa;margin-bottom:.4rem;font-weight:500}
+    textarea{width:100%;background:#0f1117;border:1px solid #2a2d3a;border-radius:8px;color:#e0e0e0;font-size:.95rem;padding:.7rem .9rem;resize:vertical;outline:none;transition:border-color .2s;font-family:inherit}
+    textarea:focus{border-color:#4f8ef7}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    .full{grid-column:1/-1}
+    .ol{display:inline-block;width:22px;height:22px;border-radius:50%;background:#4f8ef7;color:#fff;font-size:.72rem;font-weight:700;text-align:center;line-height:22px;margin-right:.4rem}
+    button{width:100%;padding:.85rem;background:#4f8ef7;color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;transition:background .2s}
+    button:hover{background:#3a7de0}
+    button:disabled{background:#2a3a5a;cursor:not-allowed;color:#666}
+    #results{display:none;margin-top:1.2rem}
+    .top3{display:flex;flex-direction:column;gap:.8rem;margin-bottom:1.2rem}
+    .pc{display:flex;align-items:flex-start;gap:1rem;background:#0f1117;border:1px solid #2a2d3a;border-radius:10px;padding:1rem}
+    .pc.r1{border-color:#ffd700}.pc.r2{border-color:#c0c0c0}.pc.r3{border-color:#cd7f32}
+    .medal{font-size:1.8rem;line-height:1}
+    .pi{flex:1}
+    .pl{font-size:1rem;font-weight:700;color:#fff;margin-bottom:.25rem}
+    .pt{font-size:.85rem;color:#aaa;line-height:1.4}
+    .pp{font-size:.85rem;font-weight:600;color:#4f8ef7;white-space:nowrap}
+    table{width:100%;border-collapse:collapse;font-size:.88rem}
+    th{text-align:left;padding:.6rem .8rem;color:#888;border-bottom:1px solid #2a2d3a;font-weight:500}
+    td{padding:.6rem .8rem;border-bottom:1px solid #1a1d27;color:#ccc}
+    tr:last-child td{border-bottom:none}
+    .bw{display:flex;align-items:center;gap:.5rem}
+    .bb{flex:1;height:8px;background:#2a2d3a;border-radius:4px;overflow:hidden}
+    .bf{height:100%;background:#4f8ef7;border-radius:4px;transition:width .4s}
+    .bv{width:48px;text-align:right;font-size:.82rem;color:#888}
+    .err{background:#2a1a1a;border:1px solid #6b2a2a;border-radius:8px;padding:1rem;color:#f87171;font-size:.9rem}
+    .spin{display:inline-block;width:16px;height:16px;border:2px solid #ffffff44;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:.5rem}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .st{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:#555;margin-bottom:.8rem}
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🧠 Smart MCQ Solver</h1>
+    <p>BSDA2001P · Roll No: 23F3002157 · IITM BS Programme</p>
+    <span class="badge">GRU · From Scratch · MAP@3: 0.7564</span>
+  </header>
+
+  <div class="card">
+    <label>Question / Prompt</label>
+    <textarea id="prompt" rows="3" placeholder="Enter the question here..."></textarea>
+  </div>
+
+  <div class="card">
+    <label style="margin-bottom:.8rem">Answer Options</label>
+    <div class="grid">
+      <div><label><span class="ol">A</span>Option A</label><textarea id="opt-a" rows="2" placeholder="Option A"></textarea></div>
+      <div><label><span class="ol">B</span>Option B</label><textarea id="opt-b" rows="2" placeholder="Option B"></textarea></div>
+      <div><label><span class="ol">C</span>Option C</label><textarea id="opt-c" rows="2" placeholder="Option C"></textarea></div>
+      <div><label><span class="ol">D</span>Option D</label><textarea id="opt-d" rows="2" placeholder="Option D"></textarea></div>
+      <div class="full"><label><span class="ol">E</span>Option E</label><textarea id="opt-e" rows="2" placeholder="Option E"></textarea></div>
+    </div>
+  </div>
+
+  <button id="btn" onclick="run()">Submit</button>
+
+  <div id="results">
+    <div class="card">
+      <p class="st">Top-3 Predictions</p>
+      <div class="top3" id="top3"></div>
+      <p class="st" style="margin-top:1.2rem">All Option Scores</p>
+      <table><thead><tr><th>Option</th><th>Text</th><th>Logit</th><th>Probability</th></tr></thead>
+      <tbody id="tbody"></tbody></table>
+    </div>
+  </div>
+</div>
+<script>
+const M=["🥇","🥈","🥉"],R=["r1","r2","r3"],O=["A","B","C","D","E"];
+async function run(){
+  const p=document.getElementById("prompt").value.trim();
+  const o=O.map(x=>document.getElementById("opt-"+x.toLowerCase()).value.trim());
+  if(!p)return alert("Please enter a question.");
+  if(o.some(x=>!x))return alert("Please fill in all five options.");
+  const btn=document.getElementById("btn");
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>Running inference...';
+  document.getElementById("results").style.display="none";
+  try{
+    const r=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({prompt:p,A:o[0],B:o[1],C:o[2],D:o[3],E:o[4]})});
+    if(!r.ok)throw new Error("Server error "+r.status);
+    render(await r.json(),o);
+  }catch(e){
+    document.getElementById("results").style.display="block";
+    document.getElementById("top3").innerHTML=`<div class="err">Error: ${e.message}</div>`;
+    document.getElementById("tbody").innerHTML="";
+  }
+  btn.disabled=false;btn.innerHTML="Submit";
+}
+function render(d,o){
+  const t=document.getElementById("top3");t.innerHTML="";
+  d.top3.forEach((l,i)=>{
+    const idx=O.indexOf(l),prob=(d.scores.find(s=>s.option===l).probability*100).toFixed(1);
+    const txt=o[idx].length>120?o[idx].slice(0,120)+"...":o[idx];
+    t.innerHTML+=`<div class="pc ${R[i]}"><div class="medal">${M[i]}</div>
+      <div class="pi"><div class="pl">Option ${l}</div><div class="pt">${txt}</div></div>
+      <div class="pp">${prob}%</div></div>`;
+  });
+  const tb=document.getElementById("tbody");tb.innerHTML="";
+  d.scores.forEach(s=>{
+    const idx=O.indexOf(s.option),pct=(s.probability*100).toFixed(2);
+    const txt=o[idx].length>55?o[idx].slice(0,55)+"...":o[idx];
+    tb.innerHTML+=`<tr><td><strong>${s.option}</strong></td><td>${txt}</td><td>${s.logit}</td>
+      <td><div class="bw"><div class="bb"><div class="bf" style="width:${pct}%"></div></div>
+      <span class="bv">${pct}%</span></div></td></tr>`;
+  });
+  document.getElementById("results").style.display="block";
+}
+</script>
+</body>
+</html>
