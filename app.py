@@ -30,8 +30,13 @@ print(f"Vocab: {len(word2idx)}")
 
 print("Loading GRU...")
 model = GRUMCQModel(
-    vocab_size=len(word2idx), embed_dim=256, hidden_dim=512,
-    num_layers=3, num_heads=4, dropout=0.0, pad_idx=0,
+    vocab_size=len(word2idx),
+    embed_dim=192,       # ← was 256
+    hidden_dim=384,      # ← was 512
+    num_layers=3,
+    num_heads=4,
+    dropout=0.0,
+    pad_idx=0,
 ).to(DEVICE)
 model.load_state_dict(
     torch.load(os.path.join(CHKPT, "best_model.pt"), map_location=DEVICE)
